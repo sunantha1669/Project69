@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ระบบติดตามแผนงานและโครงการ - โรงเรียนครุศาสตร์</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- CSS Stylesheet -->
+  <link rel="stylesheet" href="index.css">
+  
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <!-- PapaParse CDN for robust CSV parsing -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+</head>
+<body>
+
+  <div class="container">
+    <!-- Header Area -->
+    <header>
+      <div class="logo-section">
+        <div class="logo-circle">EDU</div>
+        <div class="header-title">
+          <h1>ระบบติดตามแผนงานและโครงการ</h1>
+          <p>
+            <span>โรงเรียนครุศาสตร์</span>
+            <span class="status-badge">
+              <span class="status-dot"></span>
+              เชื่อมต่อข้อมูลแบบเรียลไทม์
+            </span>
+          </p>
+        </div>
+      </div>
+      
+      <div class="controls-header">
+        <!-- Theme Toggle -->
+        <button id="themeToggleBtn" class="theme-toggle-btn" title="เปลี่ยนโหมดสี" aria-label="Toggle Light/Dark Theme">
+          <!-- Light Mode Icon (Sun) -->
+          <svg id="sunIcon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <!-- Dark Mode Icon (Moon) -->
+          <svg id="moonIcon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+        
+        <!-- Refresh Button -->
+        <button id="refreshBtn" class="refresh-btn">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/></svg>
+          <span>ดึงข้อมูลล่าสุด</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- KPI Summary Section -->
+    <section class="kpi-grid">
+      <!-- Total Projects -->
+      <div class="kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-title">โครงการทั้งหมด</span>
+          <span class="kpi-icon">📁</span>
+        </div>
+        <div class="kpi-value" id="kpiTotalProjects">-</div>
+        <div class="kpi-desc">แผนงานและโครงการในระบบ</div>
+      </div>
+      
+      <!-- Total Budget -->
+      <div class="kpi-card kpi-accent">
+        <div class="kpi-header">
+          <span class="kpi-title">งบประมาณที่อนุมัติ</span>
+          <span class="kpi-icon">💰</span>
+        </div>
+        <div class="kpi-value" id="kpiTotalBudget">-</div>
+        <div class="kpi-desc">ยอดรวมงบประมาณที่จัดสรร (บาท)</div>
+      </div>
+      
+      <!-- Spent Budget -->
+      <div class="kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-title">งบประมาณที่ใช้ไป</span>
+          <span class="kpi-icon">💸</span>
+        </div>
+        <div class="kpi-value" id="kpiTotalSpent">-</div>
+        <div class="kpi-desc" id="kpiSpentPercent">คิดเป็น -% ของงบทั้งหมด</div>
+      </div>
+      
+      <!-- Remaining Budget -->
+      <div class="kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-title">งบประมาณคงเหลือ</span>
+          <span class="kpi-icon">🏦</span>
+        </div>
+        <div class="kpi-value" id="kpiTotalRemaining">-</div>
+        <div class="kpi-desc" id="kpiRemainingPercent">คิดเป็น -% ของงบทั้งหมด</div>
+      </div>
+      
+      <!-- Avg Progress -->
+      <div class="kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-title">ความคืบหน้าเฉลี่ย</span>
+          <span class="kpi-icon">📈</span>
+        </div>
+        <div class="kpi-value" id="kpiAvgProgress">-</div>
+        <div class="kpi-desc">ของทุกโครงการร่วมกัน</div>
+      </div>
+    </section>
+
+    <!-- Visualizations / Charts Section -->
+    <section class="charts-grid">
+      <!-- Budget Chart by Department -->
+      <div class="chart-card">
+        <div class="chart-title">
+          <span>สัดส่วนงบประมาณแยกตามกลุ่มงาน</span>
+          <span style="font-size: 0.8rem; font-weight: normal; color: var(--text-secondary);">หน่วย: บาท</span>
+        </div>
+        <div class="chart-container">
+          <canvas id="budgetChart"></canvas>
+        </div>
+      </div>
+      
+      <!-- Status Distribution Chart -->
+      <div class="chart-card">
+        <div class="chart-title">สถานะความคืบหน้าโครงการ</div>
+        <div class="chart-container">
+          <canvas id="statusChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filter and Search Controls -->
+    <section class="filters-card">
+      <div class="search-wrapper">
+        <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="text" id="searchInput" class="search-input" placeholder="ค้นหาชื่อโครงการ หรือผู้รับผิดชอบ...">
+      </div>
+      
+      <select id="deptFilter" class="filter-select">
+        <option value="">กลุ่มงานทั้งหมด</option>
+      </select>
+      
+      <select id="statusFilter" class="filter-select">
+        <option value="">สถานะทั้งหมด</option>
+        <option value="ยังไม่ดำเนินการ">ยังไม่ดำเนินการ</option>
+        <option value="อยู่ระหว่างดำเนินการ">อยู่ระหว่างดำเนินการ</option>
+        <option value="ดำเนินการแล้ว">ดำเนินการแล้ว</option>
+      </select>
+      
+      <button id="resetFiltersBtn" class="reset-filters-btn">ล้างตัวกรอง</button>
+    </section>
+
+    <!-- Project Data Table -->
+    <section class="table-card">
+      <div class="table-header-info">
+        <h2>ตารางสรุปแผนงานและโครงการ</h2>
+        <div class="results-count" id="resultsCount">พบ 0 โครงการ</div>
+      </div>
+      
+      <div class="table-wrapper">
+        <table id="projectTable">
+          <thead>
+            <tr>
+              <th data-sort="id">รหัส <span class="sort-icon" id="sort-icon-id">↕</span></th>
+              <th data-sort="name">ชื่อโครงการ <span class="sort-icon" id="sort-icon-name">↕</span></th>
+              <th data-sort="owner">ผู้รับผิดชอบ <span class="sort-icon" id="sort-icon-owner">↕</span></th>
+              <th data-sort="dept">กลุ่มงาน <span class="sort-icon" id="sort-icon-dept">↕</span></th>
+              <th data-sort="budget" class="num-cell">งบประมาณ <span class="sort-icon" id="sort-icon-budget">↕</span></th>
+              <th data-sort="spent" class="num-cell">ใช้ไป <span class="sort-icon" id="sort-icon-spent">↕</span></th>
+              <th data-sort="remaining" class="num-cell">คงเหลือ <span class="sort-icon" id="sort-icon-remaining">↕</span></th>
+              <th data-sort="progress">คืบหน้า <span class="sort-icon" id="sort-icon-progress">↕</span></th>
+              <th data-sort="status">สถานะ <span class="sort-icon" id="sort-icon-status">↕</span></th>
+            </tr>
+          </thead>
+          <tbody id="tableBody">
+            <!-- Project rows injected dynamically -->
+            <tr>
+              <td colspan="9" style="text-align: center; padding: 3rem; color: var(--text-muted);">
+                กำลังโหลดข้อมูลจาก Google Sheets...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Footer Information -->
+    <footer>
+      <p>ข้อมูลอัปเดตล่าสุด: <span id="lastUpdated">-</span></p>
+      <p style="margin-top: 0.5rem; font-size: 0.8rem;">
+        เชื่อมโยงข้อมูลจาก <a href="https://docs.google.com/spreadsheets/d/1WXUrmFFe80vTfBGK4i0sji-cGE7i5R6mLaH3vFdgx88/edit?usp=sharing" target="_blank" rel="noopener noreferrer">Google Spreadsheet</a>
+      </p>
+    </footer>
+  </div>
+
+  <!-- Project Details Modal -->
+  <div class="modal" id="detailsModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalProjectName">รายละเอียดโครงการ</h3>
+        <button class="close-modal" id="closeModalBtn" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-grid">
+          <div>
+            <div class="modal-label">รหัสโครงการ</div>
+            <div class="modal-value" id="modalProjectId">-</div>
+          </div>
+          <div>
+            <div class="modal-label">กลุ่มงาน</div>
+            <div class="modal-value" id="modalProjectDept">-</div>
+          </div>
+          <div>
+            <div class="modal-label">ผู้รับผิดชอบ</div>
+            <div class="modal-value" id="modalProjectOwner">-</div>
+          </div>
+          <div>
+            <div class="modal-label">สถานะ</div>
+            <div class="modal-value" id="modalProjectStatus">-</div>
+          </div>
+        </div>
+        
+        <div class="modal-progress-section">
+          <div class="modal-label">ความคืบหน้าของโครงการ</div>
+          <div style="display: flex; align-items: center; gap: 1rem; margin-top: 0.5rem;">
+            <div class="progress-bar-bg" style="height: 10px;">
+              <div class="progress-bar-fill" id="modalProgressFill" style="width: 0%;"></div>
+            </div>
+            <div class="modal-value num-style" id="modalProgressText" style="font-size: 1.1rem;">0%</div>
+          </div>
+        </div>
+
+        <div class="modal-grid">
+          <div>
+            <div class="modal-label">งบประมาณที่อนุมัติ</div>
+            <div class="modal-value num-style" id="modalProjectBudget" style="color: var(--primary); font-size: 1.25rem;">-</div>
+          </div>
+          <div>
+            <div class="modal-label">ใช้ไปแล้ว</div>
+            <div class="modal-value num-style" id="modalProjectSpent" style="color: var(--accent); font-size: 1.25rem;">-</div>
+          </div>
+          <div style="grid-column: span 2;">
+            <div class="modal-label">คงเหลือ</div>
+            <div class="modal-value num-style" id="modalProjectRemaining" style="font-size: 1.25rem;">-</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Logic -->
+  <script src="app.js"></script>
+</body>
+</html>
